@@ -609,7 +609,7 @@ class VideoWallpaperService : WallpaperService() {
             playbackCompleted = false
         }
         private fun playOnUnlockEnabled(): Boolean =
-            prefs?.getBoolean(PREF_PLAY_ON_UNLOCK, false) ?: false
+            prefs?.getBoolean(PREF_PLAY_ON_UNLOCK, true) ?: true
 
         private fun selectedSourceIsGif(): Boolean {
             val value = prefs?.getString(PREF_VIDEO_URI, null) ?: return false
