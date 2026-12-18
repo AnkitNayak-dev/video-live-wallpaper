@@ -51,7 +51,7 @@ The app implements an Android `WallpaperService` that plays the chosen video usi
 
 GIFs (version 1.3.0) don't go through `MediaPlayer`. `GifDecoder.kt` is a small pure-Kotlin GIF89a decoder written for this app, and `GifPlayer.kt` shows one frame at a time, timed by each frame's own delay divided by your speed setting. Frames are uploaded as textures to the same renderer, so GIFs also use the same edge-to-edge Fill scaling. GIF playback remains animated and looping. The app recognises GIFs by their file header rather than their file name. Transparent areas of a GIF are drawn black, and GIF files over 50 MB are not supported.
 
-Setting the wallpaper opens Android's own system live-wallpaper picker. The user must confirm the wallpaper in the system UI; choosing a video in the app only selects it for preview.
+Setting the wallpaper opens Android's own system live-wallpaper picker. Android displays a system preview and asks the user to confirm the wallpaper.
 
 Android applies a live wallpaper to the home screen and lock screen together, and the live wallpaper API has no per-screen setting. Some devices' system pickers may still offer extra choices; if yours does, the video plays on whichever screens you select.
 
