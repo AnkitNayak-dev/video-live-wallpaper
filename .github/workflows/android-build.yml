@@ -14,7 +14,7 @@ on:
       tag_name:
         description: "Release tag to publish (for example v1.4.0)"
         required: true
-        default: "v1.4.0"
+        default: "v1.4.1"
 
 permissions:
   contents: write
@@ -61,7 +61,7 @@ jobs:
       - name: Upload APK artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: Video-Live-Wallpaper-APKs
+          name: Video-Live-Wallpaper-v1.4.1-APKs
           path: |
             app/build/outputs/apk/debug/*.apk
             app/build/outputs/apk/release/*.apk
