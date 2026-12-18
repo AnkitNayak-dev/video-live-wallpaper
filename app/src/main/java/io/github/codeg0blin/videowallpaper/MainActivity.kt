@@ -68,7 +68,7 @@ class MainActivity : AppCompatActivity() {
             }
         }
         binding.playOnUnlockCheckBox.isChecked =
-            prefs.getBoolean(VideoWallpaperService.PREF_PLAY_ON_UNLOCK, false)
+            prefs.getBoolean(VideoWallpaperService.PREF_PLAY_ON_UNLOCK, true)
         binding.playOnUnlockCheckBox.setOnCheckedChangeListener { _, checked ->
             prefs.edit().putBoolean(VideoWallpaperService.PREF_PLAY_ON_UNLOCK, checked).apply()
         }
