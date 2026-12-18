@@ -1,6 +1,6 @@
 # Video Live Wallpaper
 
-A lightweight Android app that turns a video or animated GIF from your device into a live wallpaper.
+An Android app that lets you use a video or animated GIF stored on your device as a live wallpaper. This repository is an independent fork of [codeg0blin/video-live-wallpaper](https://github.com/codeg0blin/video-live-wallpaper).
 
 <p align="center">
   <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/1.jpg" width="260" alt="Main screen: choose media and playback options">
@@ -9,73 +9,69 @@ A lightweight Android app that turns a video or animated GIF from your device in
 
 ## Features
 
-- Pick a video or animated GIF with the system file picker
-- Preview your selected video or GIF before setting it
+- Pick a video or animated GIF with Android's system file picker
+- Preview the selected media in the app before applying it
 - Choose whether videos loop continuously or play once and hold the final frame
-- Optional one-shot video animation each time the phone is unlocked
-- Always-on Fill scaling: the wallpaper covers the display edge to edge
-- Portrait phone videos display the right way up
-- Set the wallpaper through Android's system live-wallpaper confirmation screen
-- No ads, no analytics, no network access of any kind
+- Optional one-shot video animation when the phone is unlocked
+- Fill scaling to cover the display edge to edge
+- Correct orientation for portrait phone videos
+- Apply wallpaper through Android's system confirmation screen
+- No ads, analytics, or network access
 
-## What's New in v1.4.1
+## How this fork differs from the upstream project
 
-- Removed the playback-speed control; videos and GIFs play at their original speed.
-- The download link now opens this fork's latest GitHub release.
+The upstream project includes adjustable playback speed and both Fill and Fit scaling. This fork intentionally changes those behaviors and adds playback controls:
 
-## What's New in v1.4.0
+- **Original playback speed:** The playback-speed controls are removed. Videos play at their encoded speed, and GIFs use their frame timing without a speed multiplier.
+- **Fill-only scaling:** The Fit option is removed. Wallpapers always fill the display edge to edge.
+- **Loop or play once:** Video looping can be enabled or disabled. When disabled, the video plays once and holds its final frame.
+- **Play on unlock:** An optional one-shot video animation can play after the phone is unlocked. It is enabled by default when no preference has been saved; an existing explicit user preference is preserved.
+- **Selection is separate from applying:** Choosing a video or GIF only updates the in-app selection and preview. It does not change the active wallpaper. The selected media is activated only after tapping **Set as Live Wallpaper** and continuing through Android's system confirmation screen.
 
-- **Play on Unlock:** Optional one-shot video animation each time the phone is unlocked.
-- **Loop Control:** Video looping is disabled by default and can be enabled with the loop checkbox.
-- **One-Shot Playback:** When looping is disabled, the video plays once and holds its final frame.
-- **First-Frame Preview:** Shows the video's first frame while the phone is locked when unlock animation is enabled.
-- **Playback Lifecycle:** Improved playback lifecycle and frame transitions.
-- **Fill Scaling:** Removed the crop-mode selector; wallpapers fill the display edge to edge.
+These are fork-specific changes relative to the [upstream repository](https://github.com/codeg0blin/video-live-wallpaper), not a version-to-version comparison.
 
-## Download and Install
+## Download and install
 
-Download the latest APK from this fork's [GitHub Releases](https://github.com/AnkitNayak-dev/video-live-wallpaper/releases/latest) page.
+Download the APK from this fork's [GitHub Releases](https://github.com/AnkitNayak-dev/video-live-wallpaper/releases/latest) page.
 
 1. Open the latest release.
-2. Download the APK asset attached to the release (not the source-code ZIP).
-3. Open the downloaded APK on your Android device and approve installation if Android asks.
+2. Download the `Video-Live-Wallpaper.apk` asset (not the source-code ZIP).
+3. Open the APK on your Android device and approve installation if Android asks.
 
-If Android reports that the app cannot be installed, check whether an existing copy of the app is installed with a different signing key. Android may require you to uninstall that copy before installing this APK; uninstalling removes its local data.
+If Android reports that the app cannot be installed, an existing copy may have been signed with a different key. Android may require you to uninstall that copy before installing this APK; uninstalling removes its local app data.
 
 Requires Android 8.0 (API 26) or newer.
 
 ## How it works
 
-The app implements an Android `WallpaperService` that plays the chosen video using `MediaPlayer`. Video looping is optional; when disabled, playback stops at the end and the final frame remains visible. The optional unlock animation prepares the first frame while the screen is off, then plays the video after the phone is unlocked. Decoded frames go to a `SurfaceTexture` and are drawn with a small OpenGL ES 2.0 renderer (`VideoFrameRenderer.kt`), which applies the video's rotation and always uses Fill scaling to cover the display.
+The app implements an Android `WallpaperService` that plays the active video using `MediaPlayer`. The in-app selection is stored separately from the active wallpaper source, so browsing for or previewing another file does not replace the current wallpaper. The active source is updated when the user taps the apply button.
 
-GIFs (version 1.3.0) don't go through `MediaPlayer`. `GifDecoder.kt` is a small pure-Kotlin GIF89a decoder written for this app, and `GifPlayer.kt` shows one frame at a time, timed by each frame's own delay. Frames are uploaded as textures to the same renderer, so GIFs also use the same edge-to-edge Fill scaling. GIF playback remains animated and looping. The app recognises GIFs by their file header rather than their file name. Transparent areas of a GIF are drawn black, and GIF files over 50 MB are not supported.
+Video frames are decoded to a `SurfaceTexture` and drawn by a small OpenGL ES 2.0 renderer (`VideoFrameRenderer.kt`). The renderer applies the video's rotation and fills the display. Video looping is optional; when disabled, playback stops at the end and the final frame remains visible.
 
-Setting the wallpaper opens Android's own system live-wallpaper picker. Android displays a system preview and asks the user to confirm the wallpaper.
+GIFs use the app's pure-Kotlin GIF89a decoder (`GifDecoder.kt`) and `GifPlayer.kt`, rather than `MediaPlayer`. GIF frames use their own timing and the same Fill renderer. The app detects GIFs from their file header. Transparent GIF areas are drawn black, and GIF files over 50 MB are not supported.
 
-Android applies a live wallpaper to the home screen and lock screen together, and the live wallpaper API has no per-screen setting. Some devices' system pickers may still offer extra choices; if yours does, the video plays on whichever screens you select.
+Applying a wallpaper opens Android's system live-wallpaper picker, where the system preview and confirmation are shown. Android controls whether a live wallpaper appears on the home screen, lock screen, or both; behavior can vary by device.
 
 ## Privacy
 
-The app has no internet permission and contains no analytics, tracking or advertising code. The only thing it stores is a reference (URI) to the video or GIF you picked, kept locally in `SharedPreferences` on your device.
+The app has no internet permission and contains no analytics, tracking, or advertising code. Media files remain on the device. The app stores local URI references and playback preferences in `SharedPreferences`.
 
 ## Building
 
 Open the project in Android Studio, or build from the command line:
 
 ```bash
-./gradlew assembleDebug
+./gradlew test lint assembleDebug
 ./gradlew assembleRelease
 ```
 
-GitHub Actions builds the installable APK from the app's debug variant.
-
-Unit tests for the GIF decoder run with `./gradlew test`.
+GitHub Actions runs tests and lint checks and builds the installable debug APK artifact.
 
 Requires JDK 17 and Android SDK 34 (`compileSdk`/`targetSdk` 34, `minSdk` 26).
 
 ## Changelog
 
-Per-version release notes are in [`fastlane/metadata/android/en-US/changelogs`](fastlane/metadata/android/en-US/changelogs), named by version code.
+Release-specific notes are maintained in [fastlane/metadata/android/en-US/changelogs](fastlane/metadata/android/en-US/changelogs).
 
 ## Contributing
 
@@ -85,4 +81,4 @@ Bug reports and suggestions are welcome via [issues](https://github.com/AnkitNay
 
 Apache License 2.0. See [LICENSE](LICENSE) and [NOTICE](NOTICE).
 
-See [ATTRIBUTION.md](ATTRIBUTION.md) for a full list of the open-source libraries this app depends on, and a note about the source code.
+See [ATTRIBUTION.md](ATTRIBUTION.md) for the open-source libraries used by this app and source-code attribution.
