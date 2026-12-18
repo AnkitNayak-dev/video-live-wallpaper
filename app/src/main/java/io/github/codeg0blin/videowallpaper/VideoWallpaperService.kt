@@ -170,6 +170,15 @@ class VideoWallpaperService : WallpaperService() {
         override fun onCreate(surfaceHolder: SurfaceHolder) {
             super.onCreate(surfaceHolder)
             prefs = PreferenceManager.getDefaultSharedPreferences(this@VideoWallpaperService)
+            // One-time migration: preserve the wallpaper already in use on
+            // existing installations. New selections won't change the active
+            // wallpaper until the user confirms via the system wallpaper UI.
+            if (prefs?.contains(PREF_ACTIVE_VIDEO_URI) != true) {
+                val previouslySelected = prefs?.getString(PREF_ACTIVE_VIDEO_URI, null)
+                if (!previouslySelected.isNullOrBlank()) {
+                    prefs?.edit()?.putString(PREF_ACTIVE_VIDEO_URI, previouslySelected)?.commit()
+                }
+            }
             prefs?.registerOnSharedPreferenceChangeListener(this)
             val filter = IntentFilter().apply {
                 addAction(Intent.ACTION_SCREEN_OFF)
@@ -311,7 +320,7 @@ class VideoWallpaperService : WallpaperService() {
                     // The renderer is now always configured to Fill.
                     renderHandler?.post { applyScalingModePref() }
                 }
-                PREF_VIDEO_URI -> {
+                PREF_ACTIVE_VIDEO_URI -> {
                     preparePlayer(holder)
                 }
             }
@@ -320,7 +329,7 @@ class VideoWallpaperService : WallpaperService() {
         private fun preparePlayer(holder: SurfaceHolder) {
             releasePlayer()
 
-            val uriString = prefs?.getString(PREF_VIDEO_URI, null)
+            val uriString = prefs?.getString(PREF_ACTIVE_VIDEO_URI, null)
             if (uriString.isNullOrBlank()) return
             val uri = try {
                 Uri.parse(uriString)
@@ -343,7 +352,7 @@ class VideoWallpaperService : WallpaperService() {
             }
             if (!stillGranted) {
                 Log.w(TAG, "Lost read permission for stored video URI — clearing selection")
-                prefs?.edit()?.remove(PREF_VIDEO_URI)?.apply()
+                prefs?.edit()?.remove(PREF_ACTIVE_VIDEO_URI)?.apply()
                 return
             }
 
@@ -456,7 +465,7 @@ class VideoWallpaperService : WallpaperService() {
                                     "errors — leaving selection intact but not retrying further")
                         }
                     } else {
-                        prefs?.edit()?.remove(PREF_VIDEO_URI)?.apply()
+                        prefs?.edit()?.remove(PREF_ACTIVE_VIDEO_URI)?.apply()
                     }
                     true
                 }
@@ -464,7 +473,7 @@ class VideoWallpaperService : WallpaperService() {
                 mediaPlayer = player
             } catch (e: Exception) {
                 Log.e(TAG, "Failed to prepare video wallpaper", e)
-                prefs?.edit()?.remove(PREF_VIDEO_URI)?.apply()
+                prefs?.edit()?.remove(PREF_ACTIVE_VIDEO_URI)?.apply()
             }
         }
 
@@ -488,7 +497,7 @@ class VideoWallpaperService : WallpaperService() {
                 } catch (e: GifFormatException) {
                     // The file itself is unusable — same treatment as a bad video source.
                     Log.e(TAG, "Selected GIF could not be decoded — clearing selection", e)
-                    prefs?.edit()?.remove(PREF_VIDEO_URI)?.apply()
+                    prefs?.edit()?.remove(PREF_ACTIVE_VIDEO_URI)?.apply()
                     return@post
                 } catch (e: IOException) {
                     Log.e(TAG, "Could not read selected GIF — keeping selection", e)
@@ -612,7 +621,7 @@ class VideoWallpaperService : WallpaperService() {
             prefs?.getBoolean(PREF_PLAY_ON_UNLOCK, true) ?: true
 
         private fun selectedSourceIsGif(): Boolean {
-            val value = prefs?.getString(PREF_VIDEO_URI, null) ?: return false
+            val value = prefs?.getString(PREF_ACTIVE_VIDEO_URI, null) ?: return false
             return try { GifFiles.looksLikeGif(contentResolver, Uri.parse(value)) }
             catch (e: Exception) { false }
         }
@@ -621,7 +630,8 @@ class VideoWallpaperService : WallpaperService() {
     companion object {
         private const val TAG = "VideoWallpaperService"
         private const val MAX_CONSECUTIVE_ERROR_RETRIES = 3
-        const val PREF_VIDEO_URI = "selected_video_uri"
+        const val PREF_VIDEO_URI = "selected_video_uri" // in-app selection/preview only
+        const val PREF_ACTIVE_VIDEO_URI = "active_video_uri" // applied wallpaper source
         const val PREF_SCALING_MODE = "scaling_mode" // retained for older installations
         const val PREF_PLAY_ON_UNLOCK = "play_animation_on_unlock"
         const val PREF_LOOP_VIDEO = "loop_video"
