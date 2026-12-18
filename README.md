@@ -41,7 +41,7 @@ Download the latest APK from this fork's [GitHub Releases](https://github.com/An
 2. Download the APK asset attached to the release (not the source-code ZIP).
 3. Open the downloaded APK on your Android device and approve installation if Android asks.
 
-If Android reports that the app cannot be installed, check that you are using the signed APK from the release assets and that an older copy signed with a different key is not already installed. Uninstalling the older copy may be required; this removes that app's local data.
+If Android reports that the app cannot be installed, check whether an existing copy of the app is installed with a different signing key. Android may require you to uninstall that copy before installing this APK; uninstalling removes its local data.
 
 Requires Android 8.0 (API 26) or newer.
 
