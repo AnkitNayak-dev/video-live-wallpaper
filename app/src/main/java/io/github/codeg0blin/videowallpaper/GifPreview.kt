@@ -29,7 +29,6 @@ class GifPreview(private val imageView: ImageView) {
     private var player: GifPlayer? = null
     private var activeSession: Session? = null
     private var generation = 0
-    private var speed = 1.0f
     private var released = false
 
     /**
@@ -60,7 +59,6 @@ class GifPreview(private val imageView: ImageView) {
                 player?.release()
                 activeSession = session
                 player = GifPlayer(workHandler, session.decoder) { session.onFrame(it) }
-                    .also { it.setSpeed(speed) }
                 onResult(true)
             }
         }
@@ -74,10 +72,6 @@ class GifPreview(private val imageView: ImageView) {
         player?.pause()
     }
 
-    fun setSpeed(newSpeed: Float) {
-        speed = newSpeed
-        player?.setSpeed(newSpeed)
-    }
 
     /** Stops and discards the current GIF and cancels any load in flight. */
     fun stop() {
