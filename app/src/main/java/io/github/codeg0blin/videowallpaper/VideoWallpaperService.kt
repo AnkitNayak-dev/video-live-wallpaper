@@ -174,7 +174,7 @@ class VideoWallpaperService : WallpaperService() {
             // existing installations. New selections won't change the active
             // wallpaper until the user confirms via the system wallpaper UI.
             if (prefs?.contains(PREF_ACTIVE_VIDEO_URI) != true) {
-                val previouslySelected = prefs?.getString(PREF_ACTIVE_VIDEO_URI, null)
+                val previouslySelected = prefs?.getString(PREF_VIDEO_URI, null)
                 if (!previouslySelected.isNullOrBlank()) {
                     prefs?.edit()?.putString(PREF_ACTIVE_VIDEO_URI, previouslySelected)?.commit()
                 }
