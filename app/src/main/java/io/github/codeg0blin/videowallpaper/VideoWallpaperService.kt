@@ -6,7 +6,6 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.content.SharedPreferences
 import android.media.MediaPlayer
-import android.media.PlaybackParams
 import android.net.Uri
 import android.os.Handler
 import android.os.HandlerThread
@@ -51,12 +50,6 @@ class VideoWallpaperService : WallpaperService() {
         // isPlaying()==false and both call start(), producing error -38.
         private var weBelieveStarted = false
 
-        // The playback speed we last pushed to the current MediaPlayer. A new
-        // player always starts at 1.0, so this resets whenever the player is
-        // released. Tracking it (rather than skipping the call whenever the
-        // requested speed is 1.0) is what lets the slider return to normal
-        // speed after being moved, without touching playbackParams needlessly.
-        private var appliedSpeed = 1.0f
 
         // Keep the last known dimensions after MediaPlayer is released at EOS.
         // The renderer still owns the SurfaceTexture containing the final frame.
@@ -238,12 +231,7 @@ class VideoWallpaperService : WallpaperService() {
             }
             val player = mediaPlayer ?: return
             if (captureFirstFrame || firstFrameReady || playbackCompleted) return
-            val speed = prefs?.getFloat(PREF_PLAYBACK_SPEED, DEFAULT_SPEED) ?: DEFAULT_SPEED
-            if (isVisible && unlockPlaybackPending) {
-                applySpeed(player, speed)
-            } else if (!unlockPlaybackPending) {
-                applySpeed(player, speed)
-            }
+            updatePlaybackState(player)
         }
 
         override fun onSurfaceChanged(holder: SurfaceHolder, format: Int, width: Int, height: Int) {
@@ -296,22 +284,12 @@ class VideoWallpaperService : WallpaperService() {
         }
 
         /**
-         * Called whenever any SharedPreference changes — including writes from
-         * MainActivity when the user adjusts speed, crop mode, or picks a new video.
-         * Speed is applied cheaply to the running player; everything else needs a
-         * full re-prepare since MediaPlayer doesn't support hot-swapping video source
-         * or scaling mode mid-playback.
+         * Called whenever a playback preference changes. Loop mode is applied
+         * to the active player; source changes trigger a full re-prepare.
          */
         override fun onSharedPreferenceChanged(sharedPreferences: SharedPreferences?, key: String?) {
             val holder = currentHolder ?: return
             when (key) {
-                PREF_PLAYBACK_SPEED -> {
-                    // Speed can be applied to the running player without re-preparing.
-                    val speed = sharedPreferences?.getFloat(PREF_PLAYBACK_SPEED, DEFAULT_SPEED)
-                        ?: DEFAULT_SPEED
-                    mediaPlayer?.let { applySpeed(it, speed) }
-                    renderHandler?.post { gifPlayer?.setSpeed(speed) }
-                }
                 PREF_LOOP_VIDEO -> {
                     val shouldLoop = sharedPreferences?.getBoolean(PREF_LOOP_VIDEO, DEFAULT_LOOP_VIDEO)
                         ?: DEFAULT_LOOP_VIDEO
@@ -350,7 +328,6 @@ class VideoWallpaperService : WallpaperService() {
                 Log.e(TAG, "Stored video URI was malformed", e)
                 return
             }
-            val speed = prefs?.getFloat(PREF_PLAYBACK_SPEED, DEFAULT_SPEED) ?: DEFAULT_SPEED
             // Confirm we still hold read permission before touching MediaPlayer.
             // Permission can be revoked out from under us at any time (user
             // action in system settings, storage change, etc.), and without
@@ -371,7 +348,7 @@ class VideoWallpaperService : WallpaperService() {
             }
 
             if (GifFiles.looksLikeGif(applicationContext.contentResolver, uri)) {
-                prepareGif(uri, speed)
+                prepareGif(uri)
                 return
             }
 
@@ -413,7 +390,9 @@ class VideoWallpaperService : WallpaperService() {
                             Log.e(TAG, "Could not capture the video's first frame", e)
                         }
                     } else if (visible) {
-                        applySpeed(it, speed)
+                        it.start()
+                        weBelieveStarted = true
+                        unlockPlaybackPending = false
                         unlockPlaybackPending = false
                     }
                     startDrawLoopIfVisible()
@@ -440,14 +419,12 @@ class VideoWallpaperService : WallpaperService() {
                                 if (mediaPlayer === completed && playbackCompleted) {
                                     completed.release()
                                     mediaPlayer = null
-                                    appliedSpeed = 1.0f
                                 }
                             }
                         }
                     } else {
                         completed.release()
                         if (mediaPlayer === completed) mediaPlayer = null
-                        appliedSpeed = 1.0f
                     }
                 }
                 player.setOnErrorListener { _, what, extra ->
@@ -497,7 +474,7 @@ class VideoWallpaperService : WallpaperService() {
          * driven entirely from there. Needs the renderer; without one (GL
          * setup failed) GIFs are unsupported and nothing plays.
          */
-        private fun prepareGif(uri: Uri, speed: Float) {
+        private fun prepareGif(uri: Uri) {
             val handler = renderHandler
             if (handler == null || renderer == null) {
                 Log.w(TAG, "Renderer not ready — cannot play GIF")
@@ -526,7 +503,6 @@ class VideoWallpaperService : WallpaperService() {
                 if (generation != prepareGeneration) return@post
 
                 val player = GifPlayer(handler, gif) { drawGifFrameNow(it) }
-                player.setSpeed(speed)
                 gifPlayer = player
                 if (visible) player.start()
             }
@@ -548,18 +524,9 @@ class VideoWallpaperService : WallpaperService() {
             return true
         }
 
-        /**
-         * Single guarded entry point for all player state transitions
-         * (start/pause) and speed changes. Called from onPreparedListener,
-         * onVisibilityChanged, and onSharedPreferenceChanged (speed changes)
-         * — must be safe to call repeatedly and in any order, since any two
-         * of these can land close together. Guards against duplicate start()
-         * calls using our own weBelieveStarted flag rather than
-         * MediaPlayer.isPlaying(), since isPlaying() was observed to lag
-         * behind the actual native state transition on this device closely
-         * enough for two back-to-back calls to both see it as false.
-         */
-        private fun applySpeed(player: MediaPlayer, speed: Float) {
+
+        /** Starts or pauses the active player according to wallpaper visibility. */
+        private fun updatePlaybackState(player: MediaPlayer) {
             try {
                 if (visible) {
                     if (!weBelieveStarted) {
@@ -567,27 +534,12 @@ class VideoWallpaperService : WallpaperService() {
                         weBelieveStarted = true
                     }
                     unlockPlaybackPending = false
-                    if (speed != appliedSpeed) {
-                        player.playbackParams = PlaybackParams().setSpeed(speed)
-                        appliedSpeed = speed
-                    }
-                } else {
-                    // PlaybackParams can only be set on a running player on some
-                    // OEM implementations, so briefly start, apply, then pause
-                    // if we're not actually meant to be visible yet.
-                    if (speed != 1.0f && !weBelieveStarted) {
-                        player.start()
-                        weBelieveStarted = true
-                        player.playbackParams = PlaybackParams().setSpeed(speed)
-                        appliedSpeed = speed
-                    }
-                    if (weBelieveStarted) {
-                        player.pause()
-                        weBelieveStarted = false
-                    }
+                } else if (weBelieveStarted) {
+                    player.pause()
+                    weBelieveStarted = false
                 }
             } catch (e: IllegalStateException) {
-                Log.w(TAG, "Could not apply playback speed on this device", e)
+                Log.w(TAG, "Could not update wallpaper playback state", e)
             }
         }
 
@@ -650,7 +602,6 @@ class VideoWallpaperService : WallpaperService() {
             }
             mediaPlayer = null
             weBelieveStarted = false
-            appliedSpeed = 1.0f
             pauseAfterNextFrame = false
             frameArrivalPending = false
             cachedVideoWidth = 0
@@ -671,11 +622,9 @@ class VideoWallpaperService : WallpaperService() {
         private const val TAG = "VideoWallpaperService"
         private const val MAX_CONSECUTIVE_ERROR_RETRIES = 3
         const val PREF_VIDEO_URI = "selected_video_uri"
-        const val PREF_PLAYBACK_SPEED = "playback_speed"
         const val PREF_SCALING_MODE = "scaling_mode" // retained for older installations
         const val PREF_PLAY_ON_UNLOCK = "play_animation_on_unlock"
         const val PREF_LOOP_VIDEO = "loop_video"
-        const val DEFAULT_SPEED = 1.0f
         const val DEFAULT_LOOP_VIDEO = false
         const val DEFAULT_SCALING_MODE = MediaPlayer.VIDEO_SCALING_MODE_SCALE_TO_FIT_WITH_CROPPING
     }
