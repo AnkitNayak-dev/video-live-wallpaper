@@ -1,0 +1,2 @@
+Release signing is now configured for GitHub Actions releases.
+Updated the README download link to the latest release on this fork.
