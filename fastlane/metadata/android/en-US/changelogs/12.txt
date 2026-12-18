@@ -1,1 +1,2 @@
-GitHub Releases now provide the installable Android APK asset.\nThe README download link points to this fork's latest release.\n
+Removed playback-speed controls. Videos and GIFs now play at their original speed.
+GitHub Releases provide the installable Android APK asset.
