@@ -1,2 +1,9 @@
-Removed playback-speed controls. Videos and GIFs now play at their original speed.
-GitHub Releases provide the installable Android APK asset.
+This fork differs from the upstream codebase in the following ways:
+
+- Removed playback-speed controls. Videos play at their original speed, and GIFs follow their encoded frame delays.
+- Removed Fit scaling; wallpapers always use Fill scaling.
+- Added configurable video looping. When looping is off, playback stops on the final frame.
+- Added an optional one-shot video animation after phone unlock. It defaults to enabled when no preference exists.
+- Separated the selected media URI from the active wallpaper URI. Picking a video or GIF only updates the in-app preview; the active wallpaper changes only after the user taps Set as Live Wallpaper and confirms in Android's system wallpaper picker.
+
+The app continues to support local video and animated GIF wallpapers, portrait-video orientation, and Android's native live-wallpaper confirmation flow.
