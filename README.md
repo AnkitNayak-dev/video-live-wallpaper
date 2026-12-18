@@ -19,6 +19,11 @@ A lightweight Android app that turns a video or animated GIF from your device in
 - Set the wallpaper through Android's system live-wallpaper confirmation screen
 - No ads, no analytics, no network access of any kind
 
+## What's New in v1.4.1
+
+- **Release Signing:** Release APKs are configured to use a persistent release keystore supplied through GitHub Actions secrets.
+- **Download Link:** The download link now opens this fork's latest GitHub release.
+
 ## What's New in v1.4.0
 
 - **Play on Unlock:** Optional one-shot video animation each time the phone is unlocked.
