@@ -79,6 +79,14 @@ class MainActivity : AppCompatActivity() {
         }
 
         binding.setWallpaperButton.setOnClickListener {
+            // Selecting a file only changes the in-app preview. Activate it
+            // only after the user explicitly taps Set as Live Wallpaper.
+            val selected = selectedVideoUri
+            if (selected != null) {
+                prefs.edit()
+                    .putString(VideoWallpaperService.PREF_ACTIVE_VIDEO_URI, selected.toString())
+                    .commit()
+            }
             launchLiveWallpaperPicker()
         }
     }
