@@ -59,5 +59,6 @@ jobs:
           tag_name: ${{ github.event_name == 'workflow_dispatch' && inputs.tag_name || github.ref_name }}
           target_commitish: main
           name: Video Live Wallpaper ${{ github.event_name == 'workflow_dispatch' && inputs.tag_name || github.ref_name }}
-          generate_release_notes: true
+          body_path: fastlane/metadata/android/en-US/changelogs/12.txt
+          generate_release_notes: false
           files: release-assets/Video-Live-Wallpaper.apk
