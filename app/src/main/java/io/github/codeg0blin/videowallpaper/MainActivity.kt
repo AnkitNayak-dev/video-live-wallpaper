@@ -5,6 +5,7 @@ import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.SharedPreferences
+import android.media.MediaPlayer
 import android.net.Uri
 import android.os.Bundle
 import android.view.View
@@ -36,6 +37,7 @@ class MainActivity : AppCompatActivity() {
     // In-app preview for GIFs (video keeps using the VideoView).
     private lateinit var gifPreview: GifPreview
     private var showingGif = false
+    private var previewPlayer: MediaPlayer? = null
 
     private val pickVideoLauncher =
         registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -59,6 +61,11 @@ class MainActivity : AppCompatActivity() {
             prefs.getBoolean(VideoWallpaperService.PREF_LOOP_VIDEO, VideoWallpaperService.DEFAULT_LOOP_VIDEO)
         binding.loopVideoCheckBox.setOnCheckedChangeListener { _, checked ->
             prefs.edit().putBoolean(VideoWallpaperService.PREF_LOOP_VIDEO, checked).apply()
+            try {
+                previewPlayer?.isLooping = checked
+            } catch (e: IllegalStateException) {
+                // Preview may be transitioning between prepared and released states.
+            }
         }
         binding.playOnUnlockCheckBox.isChecked =
             prefs.getBoolean(VideoWallpaperService.PREF_PLAY_ON_UNLOCK, false)
@@ -207,6 +214,7 @@ class MainActivity : AppCompatActivity() {
             showingGif = true
 
             binding.previewVideo.stopPlayback()
+            previewPlayer = null
             binding.previewVideo.visibility = View.GONE
             binding.noVideoText.visibility = View.GONE
             binding.previewGif.visibility = View.VISIBLE
@@ -234,6 +242,7 @@ class MainActivity : AppCompatActivity() {
         binding.previewVideo.visibility = View.VISIBLE
         binding.previewVideo.setVideoURI(uri)
         binding.previewVideo.setOnPreparedListener { mp ->
+            previewPlayer = mp
             mp.isLooping = prefs.getBoolean(VideoWallpaperService.PREF_LOOP_VIDEO, VideoWallpaperService.DEFAULT_LOOP_VIDEO)
             mp.setVolume(0f, 0f)
             applyCropToVideoPreview()
